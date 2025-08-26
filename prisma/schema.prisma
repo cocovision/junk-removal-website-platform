@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String?
+  emailVerified DateTime?
+  image         String?
+  role          String    @default("USER")
+  businessId    String?
+  accounts      Account[]
+  sessions      Session[]
+  business      Business? @relation(fields: [businessId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Business {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  phone       String
+  email       String
+  address     String
+  city        String
+  state       String
+  zipCode     String
+  website     String?
+  
+  logoUrl     String?
+  heroImage   String?
+  
+  primaryColor   String @default("#059669")
+  secondaryColor String @default("#065f46")
+  
+  hours       BusinessHours[]
+  services    Service[]
+  reviews     Review[]
+  users       User[]
+  
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model BusinessHours {
+  id         String   @id @default(cuid())
+  businessId String
+  dayOfWeek  Int      // 0 = Sunday, 1 = Monday, etc.
+  openTime   String   // Format: "09:00"
+  closeTime  String   // Format: "17:00"
+  isClosed   Boolean  @default(false)
+  
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  
+  @@unique([businessId, dayOfWeek])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  businessId  String
+  name        String
+  description String?
+  basePrice   Float?
+  priceType   String   @default("STARTING_AT") // STARTING_AT, FIXED, PER_ITEM, CUSTOM
+  unit        String?  // cubic yard, room, item, etc.
+  
+  iconName    String?  // Lucide icon name
+  imageUrl    String?
+  
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  businessId String
+  name       String
+  rating     Int      // 1-5 stars
+  comment    String
+  isVisible  Boolean  @default(true)
+  
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
